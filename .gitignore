@@ -1,0 +1,9 @@
+build/
+ps3dev/
+dist/
+*.elf
+*.self
+*.pkg
+*.map
+EBOOT.BIN
+__pycache__/
