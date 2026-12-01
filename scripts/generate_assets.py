@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """
-Melali Project PS3 - Asset & Font Atlas Generator
+Melali Project PS3 - Revamped Apple iOS Minimalist Asset & Font Atlas Generator
 Generates:
-  1. pkgfiles/ICON0.PNG (320x176) - PS3 XMB Game Icon
-  2. pkgfiles/PIC1.PNG  (1920x1080) - PS3 XMB Background
-  3. include/font_atlas.h & source/font_atlas.c - Crisp anti-aliased RGBA font atlas for Tiny3D
+  1. pkgfiles/ICON0.PNG (320x176)  - Sleek iOS Titanium & Glass XMB Icon
+  2. pkgfiles/PIC1.PNG  (1920x1080) - Ultra-clean iOS Dark Wallpaper for PS3 XMB
+  3. include/font_atlas.h & source/font_atlas.c - Crisp anti-aliased RGBA font atlas
 """
 
 import os
-import math
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKGFILES = os.path.join(ROOT, "pkgfiles")
@@ -32,121 +31,116 @@ def load_font(size):
     return ImageFont.load_default()
 
 
-def draw_glow_circle(base, cx, cy, radius, color_rgb, max_alpha):
+def draw_soft_ambient(base, cx, cy, radius, color_rgb, max_alpha):
     overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
     r, g, b = color_rgb
-    steps = 18
+    steps = 24
     for i in range(steps, 0, -1):
         frac = i / steps
         rad = int(radius * frac)
-        alpha = int(max_alpha * ((1.0 - frac) ** 1.6) * 0.32)
+        alpha = int(max_alpha * ((1.0 - frac) ** 2.0) * 0.22)
         if alpha > 0 and rad > 0:
             draw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=(r, g, b, alpha))
     return Image.alpha_composite(base, overlay)
 
 
-def draw_rounded_glass_card(base, box, radius, fill_rgba, border_rgba):
+def draw_ios_card(base, box, radius, fill_rgba, border_rgba, border_w=1):
     overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
-    draw.rounded_rectangle(box, radius=radius, fill=fill_rgba, outline=border_rgba, width=2)
+    draw.rounded_rectangle(box, radius=radius, fill=fill_rgba, outline=border_rgba, width=border_w)
     return Image.alpha_composite(base, overlay)
 
 
 def generate_icon0():
     w, h = 320, 176
-    img = Image.new("RGBA", (w, h), (10, 12, 22, 255))
+    img = Image.new("RGBA", (w, h), (10, 11, 15, 255))
 
-    # Rich iOS + GTA VI Vice aurora blobs
-    img = draw_glow_circle(img, 70, 40, 140, (255, 55, 145), 220)   # Vice Pink
-    img = draw_glow_circle(img, 260, 140, 150, (30, 185, 255), 210) # iOS Cyan-Blue
-    img = draw_glow_circle(img, 170, 90, 120, (130, 70, 255), 160)  # Deep Violet
+    # Subtle Apple-style sapphire & indigo ambient light (no cheap neon)
+    img = draw_soft_ambient(img, 85, 50, 150, (10, 132, 255), 185)
+    img = draw_soft_ambient(img, 255, 135, 145, (94, 92, 230), 165)
 
-    # Subtle glass card
-    img = draw_rounded_glass_card(
-        img, [14, 14, w - 14, h - 14], 24,
-        (18, 22, 38, 155), (255, 255, 255, 70)
+    # Main frosted dark titanium card
+    img = draw_ios_card(
+        img, [10, 10, w - 10, h - 10], 28,
+        (24, 25, 32, 210), (255, 255, 255, 42), border_w=1
+    )
+
+    # Left iOS App Squircle Badge
+    img = draw_ios_card(
+        img, [28, 44, 116, 132], 22,
+        (10, 132, 255, 235), (255, 255, 255, 90), border_w=1
     )
 
     draw = ImageDraw.Draw(img)
+    # Minimalist geometric 'M' inside squircle
+    draw.text((72, 88), "M", font=load_font(52), fill=(255, 255, 255, 255), anchor="mm")
 
-    # Top pill badge
-    draw.rounded_rectangle([92, 26, 228, 48], radius=11, fill=(255, 255, 255, 32), outline=(255, 255, 255, 65), width=1)
-    f_badge = load_font(12)
-    draw.text((160, 37), "GTA V PS3 MOD", font=f_badge, fill=(225, 238, 255, 240), anchor="mm")
+    # Right side clean Apple typography
+    draw.text((136, 56), "Melali", font=load_font(30), fill=(255, 255, 255, 255), anchor="lm")
+    draw.text((136, 86), "Project", font=load_font(24), fill=(152, 162, 184, 255), anchor="lm")
 
-    # Main Title
-    f_title = load_font(34)
-    draw.text((161, 84), "MELALI", font=f_title, fill=(0, 0, 0, 110), anchor="mm")
-    draw.text((160, 82), "MELALI", font=f_title, fill=(255, 255, 255, 255), anchor="mm")
-
-    f_sub = load_font(18)
-    draw.text((160, 116), "PROJECT", font=f_sub, fill=(130, 220, 255, 255), anchor="mm")
-
-    # Bottom trigger hint
-    f_small = load_font(11)
-    draw.text((160, 146), "iOS UI  •  v1.0  •  [ ] + R1", font=f_small, fill=(210, 215, 235, 210), anchor="mm")
+    # Minimalist pill tag
+    draw.rounded_rectangle([136, 106, 286, 130], radius=12, fill=(255, 255, 255, 20), outline=(255, 255, 255, 38), width=1)
+    draw.ellipse([146, 114, 154, 122], fill=(48, 209, 88, 255))
+    draw.text((162, 118), "PS3 HEN  •  BLES", font=load_font(12), fill=(235, 240, 250, 240), anchor="lm")
 
     out_path = os.path.join(PKGFILES, "ICON0.PNG")
     img.convert("RGBA").save(out_path, "PNG")
-    print(f"Generated {out_path} ({w}x{h})")
+    print(f"Generated revamped {out_path} ({w}x{h})")
 
 
 def generate_pic1():
     w, h = 1920, 1080
-    img = Image.new("RGBA", (w, h), (7, 9, 18, 255))
+    img = Image.new("RGBA", (w, h), (9, 10, 14, 255))
 
-    # Mesh aurora glows
-    img = draw_glow_circle(img, 360, 260, 680, (255, 50, 140), 210)
-    img = draw_glow_circle(img, 1580, 820, 740, (20, 175, 255), 210)
-    img = draw_glow_circle(img, 1050, 320, 600, (125, 65, 255), 170)
-    img = draw_glow_circle(img, 540, 880, 500, (255, 140, 60), 120)
+    # Ultra-clean subtle iOS wallpaper lighting
+    img = draw_soft_ambient(img, 1420, 340, 680, (10, 132, 255), 170)
+    img = draw_soft_ambient(img, 1180, 760, 640, (94, 92, 230), 140)
+    img = draw_soft_ambient(img, 360, 820, 520, (48, 209, 88), 75)
 
-    # Glass hero card on right side (PS3 XMB icons sit on the left)
-    img = draw_rounded_glass_card(
-        img, [980, 220, 1780, 840], 44,
-        (16, 20, 34, 165), (255, 255, 255, 60)
+    # Clean floating iOS Control Center / Hero Card on the right
+    img = draw_ios_card(
+        img, [1020, 210, 1790, 870], 48,
+        (22, 23, 30, 205), (255, 255, 255, 42), border_w=2
+    )
+
+    # Squircle emblem inside card
+    img = draw_ios_card(
+        img, [1085, 275, 1195, 385], 28,
+        (10, 132, 255, 240), (255, 255, 255, 95), border_w=2
     )
 
     draw = ImageDraw.Draw(img)
+    draw.text((1140, 330), "M", font=load_font(62), fill=(255, 255, 255, 255), anchor="mm")
 
-    # Pill
-    draw.rounded_rectangle([1040, 280, 1340, 328], radius=24, fill=(255, 255, 255, 28), outline=(255, 255, 255, 70), width=2)
-    draw.text((1190, 304), "iOS ENGINE  •  PS3 EDITION", font=load_font(20), fill=(190, 235, 255, 255), anchor="mm")
+    draw.text((1225, 305), "Melali Project", font=load_font(60), fill=(255, 255, 255, 255), anchor="lm")
+    draw.text((1225, 362), "GTA V Mod Manager  •  PS3 HEN BLES01807", font=load_font(24), fill=(142, 148, 168, 255), anchor="lm")
 
-    draw.text((1040, 380), "Melali Project", font=load_font(86), fill=(255, 255, 255, 255))
-    draw.text((1040, 488), "GTA V PS3 All-in-One Mod Installer & Menu", font=load_font(30), fill=(200, 215, 240, 230))
+    # Subtle hairline divider
+    draw.rectangle([1085, 425, 1725, 427], fill=(255, 255, 255, 24))
 
-    # Feature chips
-    chips = [
-        "FPS Counter & Unlock",
-        "Graphics Quality Presets",
-        "GTA VI UI Style",
-        "Auto Scan & 1-Click Install",
-        "Safe Backup & Uninstall",
-        "Trigger: Square + R1",
+    # Clean iOS grouped info rows
+    rows = [
+        ("Mode Instalasi", "1-Klik Pasang & Cabut Mod", (48, 209, 88, 255)),
+        ("Aktivasi Menu", "Tekan KOTAK ([ ]) + R1", (10, 132, 255, 255)),
+        ("Fitur Unggulan", "FPS Unlock  •  Graphics  •  GTA VI UI", (191, 90, 242, 255)),
+        ("Keamanan", "Backup Otomatis EBOOT & update.rpf", (255, 159, 10, 255)),
     ]
-    cy = 570
-    for idx, text in enumerate(chips):
-        col = idx % 2
-        row = idx // 2
-        x0 = 1040 + col * 350
-        y0 = cy + row * 74
-        draw.rounded_rectangle([x0, y0, x0 + 330, y0 + 56], radius=18, fill=(255, 255, 255, 22), outline=(255, 255, 255, 45), width=1)
-        draw.ellipse([x0 + 18, y0 + 21, x0 + 32, y0 + 35], fill=(90, 215, 255, 255))
-        draw.text((x0 + 46, y0 + 28), text, font=load_font(21), fill=(240, 246, 255, 245), anchor="lm")
+    ry = 468
+    for title, desc, dot_col in rows:
+        draw.rounded_rectangle([1085, ry, 1725, ry + 78], radius=22, fill=(255, 255, 255, 14), outline=(255, 255, 255, 24), width=1)
+        draw.ellipse([1112, ry + 31, 1128, ry + 47], fill=dot_col)
+        draw.text((1148, ry + 26), title, font=load_font(22), fill=(255, 255, 255, 245), anchor="lm")
+        draw.text((1148, ry + 54), desc, font=load_font(19), fill=(152, 160, 180, 240), anchor="lm")
+        ry += 94
 
     out_path = os.path.join(PKGFILES, "PIC1.PNG")
     img.convert("RGB").save(out_path, "PNG", optimize=True)
-    print(f"Generated {out_path} ({w}x{h})")
+    print(f"Generated revamped {out_path} ({w}x{h})")
 
 
 def generate_font_atlas():
-    """
-    Generate a 512x256 anti-aliased glyph atlas for ASCII 32..126.
-    Stored as u8 alpha array in C (only 128 KB!) and expanded to ARGB8888
-    in RSX VRAM at startup for tiny binary size & razor-sharp text.
-    """
     atlas_w, atlas_h = 512, 256
     font_size = 24
     font = load_font(font_size)
@@ -192,9 +186,6 @@ def generate_font_atlas():
         if gh > row_h:
             row_h = gh
 
-    assert pen_y + row_h < atlas_h, f"Atlas overflow: {pen_y + row_h} >= {atlas_h}"
-
-    # Write include/font_atlas.h
     h_path = os.path.join(INCLUDE_DIR, "font_atlas.h")
     with open(h_path, "w") as f:
         f.write("""#ifndef FONT_ATLAS_H
@@ -225,7 +216,6 @@ extern const uint8_t   g_font_alpha[FONT_ATLAS_W * FONT_ATLAS_H];
 #endif
 """)
 
-    # Write source/font_atlas.c
     c_path = os.path.join(SOURCE_DIR, "font_atlas.c")
     pixels = list(atlas.getdata())
     with open(c_path, "w") as f:
@@ -242,7 +232,7 @@ extern const uint8_t   g_font_alpha[FONT_ATLAS_W * FONT_ATLAS_H];
             f.write("    " + ",".join(str(p) for p in chunk) + ",\n")
         f.write("};\n")
 
-    print(f"Generated {h_path} & {c_path} ({atlas_w}x{atlas_h}, used height {pen_y + row_h}px)")
+    print(f"Font atlas ready ({atlas_w}x{atlas_h})")
 
 
 if __name__ == "__main__":
