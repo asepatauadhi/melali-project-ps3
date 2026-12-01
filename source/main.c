@@ -672,13 +672,13 @@ int main(int argc, const char *argv[]) {
             ui_draw_text(444.0f, 244.0f, 0.60f, ui_rgba(240, 245, 255, 245), "O (Bulat)           : Kembali / Tutup");
 
             ui_draw_rounded_rect(48.0f, 296.0f, 752.0f, 124.0f, 18.0f, ui_rgba(10, 13, 24, 165));
-            ui_draw_text(68.0f, 312.0f, 0.68f, ui_rgba(255, 255, 255, 255), "Melali Project v1.0 - PS3 HEN & CFW Edition");
+            ui_draw_text(68.0f, 312.0f, 0.68f, ui_rgba(255, 255, 255, 255), "Melali Project v1.0 - PS3 HEN (BLES01807 XMB Direct)");
             ui_draw_text(68.0f, 340.0f, 0.58f, ui_rgba(190, 205, 235, 230),
-                         "Mendukung semua region GTA V PS3: BLES01807, BLUS31156, NPEB01283, NPUB31154.");
+                         "Prioritas: GTA V BLES01807 di luar mmCM (/dev_hdd0/game/BLES01807/USRDIR/).");
             ui_draw_text(68.0f, 364.0f, 0.58f, ui_rgba(190, 205, 235, 230),
-                         "Drop-in USB: Taruh melaliproject.sprx & EBOOT_<TITLEID>.BIN di /dev_usb000/ lalu klik Pasang.");
+                         "Drop-in USB0: melaliproject.sprx, EBOOT_BLES01807_HEN.BIN, & update.rpf (opsional).");
             ui_draw_text(68.0f, 388.0f, 0.56f, ui_rgba(130, 230, 165, 240),
-                         "Keamanan: EBOOT.BIN asli selalu dibackup otomatis sebelum dimodifikasi.");
+                         "Keamanan HEN: EBOOT.BIN & update.rpf asli otomatis dibackup & bisa direstore 1-klik.");
         }
 
         /* Bottom Footer Bar */

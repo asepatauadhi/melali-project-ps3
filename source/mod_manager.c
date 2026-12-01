@@ -31,12 +31,12 @@ typedef struct {
 } KnownTitle;
 
 static const KnownTitle k_gtav_titles[MAX_GTAV_GAMES] = {
-    { "BLES01807", "EUR Disc (BLES01807)" },
-    { "BLUS31156", "USA Disc (BLUS31156)" },
-    { "NPEB01283", "EUR PSN  (NPEB01283)" },
-    { "NPUB31154", "USA PSN  (NPUB31154)" },
-    { "BLJM61019", "JPN Disc (BLJM61019)" },
-    { "BLAS50639", "ASIA Disc (BLAS50639)" }
+    { "BLES01807", "BLES01807 (HEN XMB Direct)" },
+    { "NPEB01283", "NPEB01283 (EUR PSN/PKG)" },
+    { "BLUS31156", "BLUS31156 (USA Disc/XMB)" },
+    { "NPUB31154", "NPUB31154 (USA PSN/PKG)" },
+    { "BLJM61019", "BLJM61019 (JPN Disc)" },
+    { "BLAS50639", "BLAS50639 (ASIA Disc)" }
 };
 
 static int file_exists(const char *path) {
@@ -89,14 +89,30 @@ static int find_eboot_source(const char *title_id, char *out_path, int max_len) 
     char p[192];
     const char *roots[] = { "/dev_usb000", "/dev_usb001", APP_PAYLOAD_DIR };
     for (int i = 0; i < 3; i++) {
+        snprintf(p, sizeof(p), "%s/EBOOT_%s_HEN.BIN", roots[i], title_id);
+        if (file_exists(p)) { snprintf(out_path, max_len, "%s", p); return 1; }
+
         snprintf(p, sizeof(p), "%s/EBOOT_%s.BIN", roots[i], title_id);
-        if (file_exists(p)) {
-            snprintf(out_path, max_len, "%s", p);
-            return 1;
-        }
+        if (file_exists(p)) { snprintf(out_path, max_len, "%s", p); return 1; }
+
+        snprintf(p, sizeof(p), "%s/EBOOT_HEN.BIN", roots[i]);
+        if (file_exists(p)) { snprintf(out_path, max_len, "%s", p); return 1; }
+
         snprintf(p, sizeof(p), "%s/EBOOT_MOD.BIN", roots[i]);
-        if (file_exists(p)) {
-            snprintf(out_path, max_len, "%s", p);
+        if (file_exists(p)) { snprintf(out_path, max_len, "%s", p); return 1; }
+    }
+    return 0;
+}
+
+static int find_update_rpf_source(char *out_path, int max_len) {
+    const char *candidates[] = {
+        "/dev_usb000/update.rpf",
+        "/dev_usb001/update.rpf",
+        APP_PAYLOAD_DIR "/update.rpf"
+    };
+    for (int i = 0; i < 3; i++) {
+        if (file_exists(candidates[i])) {
+            snprintf(out_path, max_len, "%s", candidates[i]);
             return 1;
         }
     }
@@ -181,14 +197,17 @@ void mod_scan_games(ModScannerState *st) {
             st->found_count++;
             if (st->selected_game < 0) st->selected_game = i;
 
-            char eboot[192], bak[192], flag[192];
-            snprintf(eboot, sizeof(eboot), "%s/EBOOT.BIN", g->usrdir);
-            snprintf(bak,   sizeof(bak),   "%s/EBOOT.BIN.melali_bak", g->usrdir);
-            snprintf(flag,  sizeof(flag),  "%s/melali_installed.flag", g->usrdir);
+            char eboot[192], bak[192], flag[192], urpf[192], urpf_bak[192];
+            snprintf(eboot,    sizeof(eboot),    "%s/EBOOT.BIN", g->usrdir);
+            snprintf(bak,      sizeof(bak),      "%s/EBOOT.BIN.melali_bak", g->usrdir);
+            snprintf(urpf,     sizeof(urpf),     "%s/update.rpf", g->usrdir);
+            snprintf(urpf_bak, sizeof(urpf_bak), "%s/update.rpf.melali_bak", g->usrdir);
+            snprintf(flag,     sizeof(flag),     "%s/melali_installed.flag", g->usrdir);
 
-            g->has_eboot     = file_exists(eboot);
-            g->has_backup    = file_exists(bak);
-            g->mod_installed = (file_exists(flag) || file_exists(TMP_SPRX_PATH) || g->has_backup);
+            g->has_eboot      = file_exists(eboot);
+            g->has_update_rpf = file_exists(urpf);
+            g->has_backup     = (file_exists(bak) || file_exists(urpf_bak));
+            g->mod_installed  = (file_exists(flag) || file_exists(TMP_SPRX_PATH) || g->has_backup);
 
             if (find_eboot_source(g->title_id, tmp, sizeof(tmp))) {
                 st->eboot_payload_ready = 1;
@@ -215,11 +234,14 @@ int mod_install_selected(ModScannerState *st, const MelaliConfig *cfg, char *out
     }
 
     GtaGameInfo *g = &st->games[st->selected_game];
-    char eboot[192], bak[192], flag[192], src_sprx[192], src_eboot[192];
+    char eboot[192], bak[192], urpf[192], urpf_bak[192], flag[192];
+    char src_sprx[192], src_eboot[192], src_urpf[192];
 
-    snprintf(eboot, sizeof(eboot), "%s/EBOOT.BIN", g->usrdir);
-    snprintf(bak,   sizeof(bak),   "%s/EBOOT.BIN.melali_bak", g->usrdir);
-    snprintf(flag,  sizeof(flag),  "%s/melali_installed.flag", g->usrdir);
+    snprintf(eboot,    sizeof(eboot),    "%s/EBOOT.BIN", g->usrdir);
+    snprintf(bak,      sizeof(bak),      "%s/EBOOT.BIN.melali_bak", g->usrdir);
+    snprintf(urpf,     sizeof(urpf),     "%s/update.rpf", g->usrdir);
+    snprintf(urpf_bak, sizeof(urpf_bak), "%s/update.rpf.melali_bak", g->usrdir);
+    snprintf(flag,     sizeof(flag),     "%s/melali_installed.flag", g->usrdir);
 
     /* 1. Safe backup of original EBOOT.BIN */
     if (file_exists(eboot) && !file_exists(bak)) {
@@ -243,7 +265,7 @@ int mod_install_selected(ModScannerState *st, const MelaliConfig *cfg, char *out
         }
     }
 
-    /* 4. Install patched SPRX-loader EBOOT if present (bundled or USB) */
+    /* 4. Install HEN-signed SPRX-loader EBOOT if present (bundled or USB) */
     int installed_eboot = 0;
     if (find_eboot_source(g->title_id, src_eboot, sizeof(src_eboot))) {
         if (copy_file(src_eboot, eboot) == 0) {
@@ -251,21 +273,34 @@ int mod_install_selected(ModScannerState *st, const MelaliConfig *cfg, char *out
         }
     }
 
-    /* 5. Write installation marker */
+    /* 5. Install modded update.rpf if present (bundled or USB) with safe backup */
+    int installed_urpf = 0;
+    if (find_update_rpf_source(src_urpf, sizeof(src_urpf))) {
+        if (file_exists(urpf) && !file_exists(urpf_bak)) {
+            copy_file(urpf, urpf_bak);
+        }
+        if (copy_file(src_urpf, urpf) == 0) {
+            installed_urpf = 1;
+        }
+    }
+
+    /* 6. Write installation marker */
     FILE *ff = fopen(flag, "w");
     if (ff) {
-        fprintf(ff, "MELALI_PROJECT_V1\nTITLE=%s\nTRIGGER=SQUARE+R1\n", g->title_id);
+        fprintf(ff, "MELALI_PROJECT_V1\nMODE=PS3_HEN_XMB\nTITLE=%s\nTRIGGER=SQUARE+R1\n", g->title_id);
         fclose(ff);
     }
 
     mod_scan_games(st);
 
     if (installed_sprx && installed_eboot) {
-        snprintf(out_msg, msg_len, "Mod Melali Project terpasang penuh! Buka GTA V & tekan [] + R1.");
+        snprintf(out_msg, msg_len, "Mod Melali Project (HEN) terpasang penuh! Buka GTA V & tekan [] + R1.");
+    } else if (installed_urpf) {
+        snprintf(out_msg, msg_len, "update.rpf & Config terpasang (HEN)! Buka GTA V dari XMB.");
     } else if (installed_sprx) {
-        snprintf(out_msg, msg_len, "SPRX & Config terpasang! Pastikan EBOOT SPRX loader aktif.");
+        snprintf(out_msg, msg_len, "SPRX & Config terpasang! Pastikan EBOOT HEN SPRX loader aktif.");
     } else {
-        snprintf(out_msg, msg_len, "Config & Backup siap! Taruh melaliproject.sprx di USB0 lalu pasang ulang.");
+        snprintf(out_msg, msg_len, "Config & Backup HEN siap! Taruh melaliproject.sprx / EBOOT_HEN di USB0.");
     }
     return 0;
 }
@@ -277,11 +312,13 @@ int mod_uninstall_selected(ModScannerState *st, char *out_msg, int msg_len) {
     }
 
     GtaGameInfo *g = &st->games[st->selected_game];
-    char eboot[192], bak[192], flag[192];
+    char eboot[192], bak[192], urpf[192], urpf_bak[192], flag[192];
 
-    snprintf(eboot, sizeof(eboot), "%s/EBOOT.BIN", g->usrdir);
-    snprintf(bak,   sizeof(bak),   "%s/EBOOT.BIN.melali_bak", g->usrdir);
-    snprintf(flag,  sizeof(flag),  "%s/melali_installed.flag", g->usrdir);
+    snprintf(eboot,    sizeof(eboot),    "%s/EBOOT.BIN", g->usrdir);
+    snprintf(bak,      sizeof(bak),      "%s/EBOOT.BIN.melali_bak", g->usrdir);
+    snprintf(urpf,     sizeof(urpf),     "%s/update.rpf", g->usrdir);
+    snprintf(urpf_bak, sizeof(urpf_bak), "%s/update.rpf.melali_bak", g->usrdir);
+    snprintf(flag,     sizeof(flag),     "%s/melali_installed.flag", g->usrdir);
 
     /* Restore original EBOOT.BIN if backup exists */
     if (file_exists(bak)) {
@@ -293,11 +330,21 @@ int mod_uninstall_selected(ModScannerState *st, char *out_msg, int msg_len) {
         }
     }
 
+    /* Restore original update.rpf if backup exists */
+    if (file_exists(urpf_bak)) {
+        if (copy_file(urpf_bak, urpf) == 0) {
+            unlink(urpf_bak);
+        } else {
+            snprintf(out_msg, msg_len, "Gagal mengembalikan update.rpf asli!");
+            return -3;
+        }
+    }
+
     unlink(TMP_SPRX_PATH);
     unlink(TMP_CFG_PATH);
     unlink(flag);
 
     mod_scan_games(st);
-    snprintf(out_msg, msg_len, "Mod berhasil dicabut! GTA V kembali bersih seperti semula.");
+    snprintf(out_msg, msg_len, "Mod berhasil dicabut! GTA V %s kembali original.", g->title_id);
     return 0;
 }

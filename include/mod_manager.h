@@ -7,10 +7,11 @@
 
 typedef struct {
     char title_id[16];
-    char region[32];
+    char region[40];
     char usrdir[128];
     int  found;
     int  has_eboot;
+    int  has_update_rpf;
     int  has_backup;
     int  mod_installed;
 } GtaGameInfo;
